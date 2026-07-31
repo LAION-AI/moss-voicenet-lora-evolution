@@ -1,0 +1,127 @@
+<!doctype html><html><head><meta charset=utf-8><title>VoiceNet LoRA evolution</title>
+<style>:root{--bg:#0e1117;--card:#161b22;--bd:#30363d;--mut:#8b949e;--acc:#58a6ff;--grn:#5be39a;--org:#f0883e}
+body{font-family:system-ui,Segoe UI,Arial;background:var(--bg);color:#e6edf3;margin:0;padding:26px;max-width:1400px}
+a{color:var(--acc)}h1{margin:0 0 4px}.lead{color:var(--mut);font-size:13px;line-height:1.55;max-width:1100px}
+code{background:#0d1117;padding:1px 5px;border-radius:4px}table{border-collapse:collapse;font-size:12px;margin:8px 0}
+td,th{border:1px solid var(--bd);padding:4px 8px;text-align:right}th{color:var(--acc)}td.l,th.l{text-align:left}
+.item{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.dose{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.d{border:1px solid var(--bd);border-radius:8px;padding:8px;background:#0d1117}
+.d audio{width:100%;height:26px}.d0{border-left:3px solid #6e7681}.d50{border-left:3px solid #f0883e}.d100{border-left:3px solid #5be39a}
+.pr{white-space:pre-wrap;font-size:10.5px;background:#0e1117;border-left:3px solid var(--acc);padding:5px 8px;border-radius:4px;color:#c9d1d9;margin:4px 0}
+.mm{font-size:10px;color:var(--mut);margin-top:3px}.big{font-size:15px;font-weight:700;color:#5be39a}img{max-width:100%;border:1px solid var(--bd);border-radius:8px}
+.method{background:#0d1117;border:1px solid var(--bd);border-radius:10px;padding:12px 16px;font-size:12px;color:#c9d1d9;line-height:1.6}
+.method b{color:var(--acc)}.method code{background:#161b22}.badge{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px}
+.on{background:#0d2a1a;color:#5be39a;border:1px solid #1f6f45}.off{background:#2a1a0d;color:#f0883e;border:1px solid #6f451f}</style>
+</head><body>
+<h1>What the VoiceNet LoRAs do — evolutionary study (50% vs 100% + optimal prompting)</h1>
+<p class=lead>For each new VoiceNet-dimension LoRA (retrained with ≤25% game-character data), a 10-generation evolutionary search finds the prompt+sampling that best pushes its dimension, then measures the effect at <b>0% / 50% / 100%</b> strength. Shows what each LoRA brings, how 50% compares to 100%, and the best way to prompt it. Fitness = mean over 6 candidates of the dimension in its intended direction. Every per-LoRA page has a <b>Method &amp; reproducibility</b> box; dose players are marked <span class='badge off'>λ=0 OFF</span> / <span class='badge on'>λ=50%</span> / <span class='badge on'>λ=100%</span>.</p>
+<details class=item><summary style='cursor:pointer;font-weight:700;color:#58a6ff'>Method &amp; reproducibility — how the evolution ran</summary><div class=method style='margin-top:8px'><b>Base model:</b> <code>laion/moss-tts-local-transformer-4.55b-voice-acting-v2</code> · <b>LoRA:</b> the new <b>VoiceNet-dimension LoRA</b> <code>vn_&lt;CODE&gt;__&lt;high|low&gt;</code> (retrained with ≤25% game-character data, rank 32), applied via PEFT adapter scaling at strength <b>λ</b>.<br><b>Algorithm:</b> genetic search — population <b>12</b>, <b>10 generations</b>, elitism (<b>top 5</b>). During evolution every genome is generated <b>best-of-6</b> <b>with the LoRA at λ=100%</b>; its <b>fitness = the mean over those 6 candidates</b> of the target VoiceNet dimension score <i>in the intended direction</i> (for a <code>__high</code> LoRA the raw score; for <code>__low</code>, 1−score), minus <code>0.2·max(0, WER−0.6)</code>.<br><b>Genome (what evolves):</b> the GENERAL voice description, the SCRIPT cue, the carrier sentence, and the sampling params (temperature, top_p, top_k). λ is fixed at 100% during the search.<br><b>Mutation operators:</b> 40% regenerate description, 25% swap carrier, 17% jitter temperature ±0.1, 18% change top_k. Offspring = 60% crossover + mutation, 40% mutation.<br><b>Dose measurement (below):</b> the winning recipe is then re-generated at <span class='badge off'>λ=0 (LoRA OFF)</span>, <span class='badge on'>λ=50%</span> and <span class='badge on'>λ=100%</span> (each best-of-6) to show exactly what 50% vs 100% of the LoRA brings over the no-LoRA baseline.</div></details>
+<div class=item><img src='dose.png'><div class=mm>Averaged over all LoRAs, 50% already delivers 36% of the full-strength shift.</div></div>
+<div class=item><img src='controll.png'></div>
+<h2>Conclusions</h2><ul class=lead>
+<li>On average the LoRA at 100% shifts its dimension by <b>+0.350</b> (in-direction) over neutral; at 50% by <b>+0.157</b>.</li>
+<li>Most controllable dimensions: Ranting/Angry Style (high), Tension (high), Dynamic Arc (high), Respiration (high), Monologue Style (low), Cartoonish Style (high), Cognitive Load (high), Attack (high).</li>
+<li>Least responsive (LoRA barely moves them): Volatility (low), Disfluency (low), Respiration (low), Mixed Resonance (high), Roughness (low), Mixed Resonance (low).</li>
+<li>50% is often enough: it reaches on average 34% of the 100% effect, at lower over-drive risk.</li></ul>
+<table><tr><th class=l>dimension</th><th>dir</th><th>neutral</th><th>50%</th><th>100%</th><th>Δ100</th></tr>
+<tr><td class=l><a href='lora_vn_S_RANT__high.html'>Ranting/Angry Style</a></td><td>high</td><td>0.00</td><td>0.56</td><td><b>0.78</b></td><td>+0.78</td></tr>
+<tr><td class=l><a href='lora_vn_TENS__high.html'>Tension</a></td><td>high</td><td>0.22</td><td>0.61</td><td><b>0.88</b></td><td>+0.67</td></tr>
+<tr><td class=l><a href='lora_vn_DARC__high.html'>Dynamic Arc</a></td><td>high</td><td>0.16</td><td>0.34</td><td><b>0.81</b></td><td>+0.65</td></tr>
+<tr><td class=l><a href='lora_vn_RESP__high.html'>Respiration</a></td><td>high</td><td>0.08</td><td>0.28</td><td><b>0.73</b></td><td>+0.65</td></tr>
+<tr><td class=l><a href='lora_vn_S_MONO__low.html'>Monologue Style</a></td><td>low</td><td>0.36</td><td>0.62</td><td><b>0.99</b></td><td>+0.63</td></tr>
+<tr><td class=l><a href='lora_vn_S_CART__high.html'>Cartoonish Style</a></td><td>high</td><td>0.21</td><td>0.24</td><td><b>0.83</b></td><td>+0.61</td></tr>
+<tr><td class=l><a href='lora_vn_COGL__high.html'>Cognitive Load</a></td><td>high</td><td>0.12</td><td>0.45</td><td><b>0.73</b></td><td>+0.61</td></tr>
+<tr><td class=l><a href='lora_vn_ATCK__high.html'>Attack</a></td><td>high</td><td>0.26</td><td>0.46</td><td><b>0.87</b></td><td>+0.61</td></tr>
+<tr><td class=l><a href='lora_vn_RANG__high.html'>Pitch Range</a></td><td>high</td><td>0.25</td><td>0.51</td><td><b>0.85</b></td><td>+0.60</td></tr>
+<tr><td class=l><a href='lora_vn_S_DRAM__high.html'>Dramatic Style</a></td><td>high</td><td>0.39</td><td>0.72</td><td><b>0.96</b></td><td>+0.58</td></tr>
+<tr><td class=l><a href='lora_vn_WARM__low.html'>Warmth</a></td><td>low</td><td>0.39</td><td>0.66</td><td><b>0.95</b></td><td>+0.56</td></tr>
+<tr><td class=l><a href='lora_vn_S_WHIS__high.html'>Whisper-Talk Style</a></td><td>high</td><td>0.40</td><td>0.59</td><td><b>0.96</b></td><td>+0.56</td></tr>
+<tr><td class=l><a href='lora_vn_ROUG__high.html'>Roughness</a></td><td>high</td><td>0.22</td><td>0.39</td><td><b>0.77</b></td><td>+0.55</td></tr>
+<tr><td class=l><a href='lora_vn_S_CASU__high.html'>Casual Style</a></td><td>high</td><td>0.30</td><td>0.62</td><td><b>0.84</b></td><td>+0.54</td></tr>
+<tr><td class=l><a href='lora_vn_REGS__high.html'>Register</a></td><td>high</td><td>0.34</td><td>0.69</td><td><b>0.87</b></td><td>+0.53</td></tr>
+<tr><td class=l><a href='lora_vn_CLRT__low.html'>Articulation Clarity</a></td><td>low</td><td>0.41</td><td>0.76</td><td><b>0.94</b></td><td>+0.53</td></tr>
+<tr><td class=l><a href='lora_vn_EMPH__high.html'>Emphasis</a></td><td>high</td><td>0.42</td><td>0.65</td><td><b>0.94</b></td><td>+0.52</td></tr>
+<tr><td class=l><a href='lora_vn_FOCS__high.html'>Focus</a></td><td>high</td><td>0.32</td><td>0.54</td><td><b>0.83</b></td><td>+0.51</td></tr>
+<tr><td class=l><a href='lora_vn_VOLT__high.html'>Volatility</a></td><td>high</td><td>0.29</td><td>0.58</td><td><b>0.80</b></td><td>+0.50</td></tr>
+<tr><td class=l><a href='lora_vn_S_FORM__low.html'>Formal Style</a></td><td>low</td><td>0.41</td><td>0.78</td><td><b>0.91</b></td><td>+0.50</td></tr>
+<tr><td class=l><a href='lora_vn_ESTH__low.html'>Esthetics</a></td><td>low</td><td>0.50</td><td>0.58</td><td><b>1.00</b></td><td>+0.50</td></tr>
+<tr><td class=l><a href='lora_vn_RCQL__low.html'>Recording Quality</a></td><td>low</td><td>0.30</td><td>0.33</td><td><b>0.79</b></td><td>+0.49</td></tr>
+<tr><td class=l><a href='lora_vn_GEND__low.html'>Perceived Gender</a></td><td>low</td><td>0.47</td><td>0.91</td><td><b>0.96</b></td><td>+0.49</td></tr>
+<tr><td class=l><a href='lora_vn_AROU__high.html'>Arousal</a></td><td>high</td><td>0.43</td><td>0.77</td><td><b>0.92</b></td><td>+0.48</td></tr>
+<tr><td class=l><a href='lora_vn_ARSH__low.html'>Arousal Shift</a></td><td>low</td><td>0.52</td><td>0.82</td><td><b>1.00</b></td><td>+0.48</td></tr>
+<tr><td class=l><a href='lora_vn_VFLX__high.html'>Velocity Flux</a></td><td>high</td><td>0.46</td><td>0.60</td><td><b>0.94</b></td><td>+0.47</td></tr>
+<tr><td class=l><a href='lora_vn_TEMP__high.html'>Tempo</a></td><td>high</td><td>0.26</td><td>0.40</td><td><b>0.73</b></td><td>+0.47</td></tr>
+<tr><td class=l><a href='lora_vn_VULN__high.html'>Vulnerability</a></td><td>high</td><td>0.28</td><td>0.52</td><td><b>0.75</b></td><td>+0.47</td></tr>
+<tr><td class=l><a href='lora_vn_S_PLAY__high.html'>Playful Style</a></td><td>high</td><td>0.27</td><td>0.45</td><td><b>0.74</b></td><td>+0.46</td></tr>
+<tr><td class=l><a href='lora_vn_R_THRT__high.html'>Throat Resonance</a></td><td>high</td><td>0.33</td><td>0.56</td><td><b>0.79</b></td><td>+0.46</td></tr>
+<tr><td class=l><a href='lora_vn_R_CHST__high.html'>Chest Resonance</a></td><td>high</td><td>0.40</td><td>0.74</td><td><b>0.85</b></td><td>+0.45</td></tr>
+<tr><td class=l><a href='lora_vn_S_ASMR__high.html'>ASMR Style</a></td><td>high</td><td>0.16</td><td>0.39</td><td><b>0.60</b></td><td>+0.44</td></tr>
+<tr><td class=l><a href='lora_vn_DFLU__high.html'>Disfluency</a></td><td>high</td><td>0.09</td><td>0.33</td><td><b>0.53</b></td><td>+0.44</td></tr>
+<tr><td class=l><a href='lora_vn_STNC__high.html'>Stance</a></td><td>high</td><td>0.50</td><td>0.77</td><td><b>0.94</b></td><td>+0.44</td></tr>
+<tr><td class=l><a href='lora_vn_FULL__high.html'>Fullness</a></td><td>high</td><td>0.53</td><td>0.65</td><td><b>0.97</b></td><td>+0.43</td></tr>
+<tr><td class=l><a href='lora_vn_GEND__high.html'>Perceived Gender</a></td><td>high</td><td>0.53</td><td>0.75</td><td><b>0.95</b></td><td>+0.43</td></tr>
+<tr><td class=l><a href='lora_vn_ARSH__high.html'>Arousal Shift</a></td><td>high</td><td>0.48</td><td>0.46</td><td><b>0.90</b></td><td>+0.42</td></tr>
+<tr><td class=l><a href='lora_vn_S_CONV__high.html'>Conversational Style</a></td><td>high</td><td>0.23</td><td>0.54</td><td><b>0.65</b></td><td>+0.42</td></tr>
+<tr><td class=l><a href='lora_vn_VALN__high.html'>Valence</a></td><td>high</td><td>0.26</td><td>0.45</td><td><b>0.68</b></td><td>+0.42</td></tr>
+<tr><td class=l><a href='lora_vn_METL__high.html'>Metallic Character</a></td><td>high</td><td>0.20</td><td>0.44</td><td><b>0.61</b></td><td>+0.41</td></tr>
+<tr><td class=l><a href='lora_vn_S_WHIS__low.html'>Whisper-Talk Style</a></td><td>low</td><td>0.60</td><td>0.71</td><td><b>1.00</b></td><td>+0.40</td></tr>
+<tr><td class=l><a href='lora_vn_R_NASL__high.html'>Nasal Resonance</a></td><td>high</td><td>0.29</td><td>0.41</td><td><b>0.69</b></td><td>+0.39</td></tr>
+<tr><td class=l><a href='lora_vn_S_NARR__high.html'>Narrator Style</a></td><td>high</td><td>0.53</td><td>0.62</td><td><b>0.92</b></td><td>+0.39</td></tr>
+<tr><td class=l><a href='lora_vn_STNC__low.html'>Stance</a></td><td>low</td><td>0.50</td><td>0.74</td><td><b>0.89</b></td><td>+0.39</td></tr>
+<tr><td class=l><a href='lora_vn_R_CHST__low.html'>Chest Resonance</a></td><td>low</td><td>0.60</td><td>0.85</td><td><b>0.98</b></td><td>+0.38</td></tr>
+<tr><td class=l><a href='lora_vn_S_STRY__high.html'>Storytelling Style</a></td><td>high</td><td>0.57</td><td>0.83</td><td><b>0.94</b></td><td>+0.37</td></tr>
+<tr><td class=l><a href='lora_vn_S_AUTH__high.html'>Authoritative Style</a></td><td>high</td><td>0.28</td><td>0.54</td><td><b>0.65</b></td><td>+0.37</td></tr>
+<tr><td class=l><a href='lora_vn_AGEV__high.html'>Voice Age</a></td><td>high</td><td>0.36</td><td>0.53</td><td><b>0.72</b></td><td>+0.36</td></tr>
+<tr><td class=l><a href='lora_vn_S_DRAM__low.html'>Dramatic Style</a></td><td>low</td><td>0.61</td><td>0.81</td><td><b>0.97</b></td><td>+0.36</td></tr>
+<tr><td class=l><a href='lora_vn_S_NARR__low.html'>Narrator Style</a></td><td>low</td><td>0.47</td><td>0.47</td><td><b>0.82</b></td><td>+0.35</td></tr>
+<tr><td class=l><a href='lora_vn_HARM__high.html'>Harmonicity</a></td><td>high</td><td>0.46</td><td>0.58</td><td><b>0.81</b></td><td>+0.35</td></tr>
+<tr><td class=l><a href='lora_vn_AROU__low.html'>Arousal</a></td><td>low</td><td>0.57</td><td>0.63</td><td><b>0.92</b></td><td>+0.35</td></tr>
+<tr><td class=l><a href='lora_vn_REGS__low.html'>Register</a></td><td>low</td><td>0.66</td><td>0.99</td><td><b>1.00</b></td><td>+0.34</td></tr>
+<tr><td class=l><a href='lora_vn_HARM__low.html'>Harmonicity</a></td><td>low</td><td>0.54</td><td>0.69</td><td><b>0.88</b></td><td>+0.34</td></tr>
+<tr><td class=l><a href='lora_vn_EXPL__high.html'>Content Appropriateness (3-point Scale)</a></td><td>high</td><td>0.10</td><td>0.22</td><td><b>0.44</b></td><td>+0.34</td></tr>
+<tr><td class=l><a href='lora_vn_R_THRT__low.html'>Throat Resonance</a></td><td>low</td><td>0.67</td><td>0.91</td><td><b>1.00</b></td><td>+0.33</td></tr>
+<tr><td class=l><a href='lora_vn_R_HEAD__high.html'>Head Resonance</a></td><td>high</td><td>0.24</td><td>0.29</td><td><b>0.56</b></td><td>+0.32</td></tr>
+<tr><td class=l><a href='lora_vn_R_ORAL__low.html'>Oral Resonance</a></td><td>low</td><td>0.50</td><td>0.59</td><td><b>0.81</b></td><td>+0.32</td></tr>
+<tr><td class=l><a href='lora_vn_VALS__low.html'>Valence Shift</a></td><td>low</td><td>0.64</td><td>0.73</td><td><b>0.94</b></td><td>+0.30</td></tr>
+<tr><td class=l><a href='lora_vn_BKGN__low.html'>Background Noise</a></td><td>low</td><td>0.43</td><td>0.54</td><td><b>0.74</b></td><td>+0.30</td></tr>
+<tr><td class=l><a href='lora_vn_S_TECH__high.html'>Teacher/Didactic Style</a></td><td>high</td><td>0.28</td><td>0.34</td><td><b>0.57</b></td><td>+0.29</td></tr>
+<tr><td class=l><a href='lora_vn_FULL__low.html'>Fullness</a></td><td>low</td><td>0.47</td><td>0.55</td><td><b>0.76</b></td><td>+0.29</td></tr>
+<tr><td class=l><a href='lora_vn_VFLX__low.html'>Velocity Flux</a></td><td>low</td><td>0.54</td><td>0.72</td><td><b>0.82</b></td><td>+0.29</td></tr>
+<tr><td class=l><a href='lora_vn_BRGT__low.html'>Brightness</a></td><td>low</td><td>0.56</td><td>0.80</td><td><b>0.84</b></td><td>+0.28</td></tr>
+<tr><td class=l><a href='lora_vn_VULN__low.html'>Vulnerability</a></td><td>low</td><td>0.72</td><td>0.66</td><td><b>1.00</b></td><td>+0.28</td></tr>
+<tr><td class=l><a href='lora_vn_WARM__high.html'>Warmth</a></td><td>high</td><td>0.61</td><td>0.64</td><td><b>0.89</b></td><td>+0.27</td></tr>
+<tr><td class=l><a href='lora_vn_VALS__high.html'>Valence Shift</a></td><td>high</td><td>0.36</td><td>0.48</td><td><b>0.63</b></td><td>+0.27</td></tr>
+<tr><td class=l><a href='lora_vn_S_CASU__low.html'>Casual Style</a></td><td>low</td><td>0.70</td><td>0.72</td><td><b>0.92</b></td><td>+0.22</td></tr>
+<tr><td class=l><a href='lora_vn_S_PLAY__low.html'>Playful Style</a></td><td>low</td><td>0.73</td><td>0.81</td><td><b>0.94</b></td><td>+0.21</td></tr>
+<tr><td class=l><a href='lora_vn_RANG__low.html'>Pitch Range</a></td><td>low</td><td>0.75</td><td>0.86</td><td><b>0.96</b></td><td>+0.21</td></tr>
+<tr><td class=l><a href='lora_vn_ESTH__high.html'>Esthetics</a></td><td>high</td><td>0.50</td><td>0.60</td><td><b>0.71</b></td><td>+0.21</td></tr>
+<tr><td class=l><a href='lora_vn_S_MONO__high.html'>Monologue Style</a></td><td>high</td><td>0.64</td><td>0.77</td><td><b>0.85</b></td><td>+0.21</td></tr>
+<tr><td class=l><a href='lora_vn_R_HEAD__low.html'>Head Resonance</a></td><td>low</td><td>0.76</td><td>0.87</td><td><b>0.97</b></td><td>+0.21</td></tr>
+<tr><td class=l><a href='lora_vn_R_MASK__high.html'>Mask Resonance</a></td><td>high</td><td>0.51</td><td>0.59</td><td><b>0.72</b></td><td>+0.21</td></tr>
+<tr><td class=l><a href='lora_vn_CHNK__high.html'>Chunking</a></td><td>high</td><td>0.40</td><td>0.45</td><td><b>0.60</b></td><td>+0.21</td></tr>
+<tr><td class=l><a href='lora_vn_STRU__high.html'>Structure</a></td><td>high</td><td>0.54</td><td>0.63</td><td><b>0.74</b></td><td>+0.20</td></tr>
+<tr><td class=l><a href='lora_vn_METL__low.html'>Metallic Character</a></td><td>low</td><td>0.80</td><td>0.98</td><td><b>1.00</b></td><td>+0.20</td></tr>
+<tr><td class=l><a href='lora_vn_S_CART__low.html'>Cartoonish Style</a></td><td>low</td><td>0.79</td><td>0.94</td><td><b>0.99</b></td><td>+0.20</td></tr>
+<tr><td class=l><a href='lora_vn_S_TECH__low.html'>Teacher/Didactic Style</a></td><td>low</td><td>0.72</td><td>0.93</td><td><b>0.92</b></td><td>+0.20</td></tr>
+<tr><td class=l><a href='lora_vn_BRGT__high.html'>Brightness</a></td><td>high</td><td>0.44</td><td>0.54</td><td><b>0.64</b></td><td>+0.19</td></tr>
+<tr><td class=l><a href='lora_vn_R_NASL__low.html'>Nasal Resonance</a></td><td>low</td><td>0.71</td><td>0.78</td><td><b>0.90</b></td><td>+0.19</td></tr>
+<tr><td class=l><a href='lora_vn_S_FORM__high.html'>Formal Style</a></td><td>high</td><td>0.59</td><td>0.59</td><td><b>0.77</b></td><td>+0.19</td></tr>
+<tr><td class=l><a href='lora_vn_VALN__low.html'>Valence</a></td><td>low</td><td>0.74</td><td>0.80</td><td><b>0.91</b></td><td>+0.17</td></tr>
+<tr><td class=l><a href='lora_vn_S_NEWS__high.html'>Newsreader Style</a></td><td>high</td><td>0.26</td><td>0.28</td><td><b>0.42</b></td><td>+0.16</td></tr>
+<tr><td class=l><a href='lora_vn_TENS__low.html'>Tension</a></td><td>low</td><td>0.78</td><td>0.81</td><td><b>0.94</b></td><td>+0.16</td></tr>
+<tr><td class=l><a href='lora_vn_SMTH__high.html'>Smoothness</a></td><td>high</td><td>0.48</td><td>0.53</td><td><b>0.63</b></td><td>+0.16</td></tr>
+<tr><td class=l><a href='lora_vn_S_ASMR__low.html'>ASMR Style</a></td><td>low</td><td>0.84</td><td>0.99</td><td><b>1.00</b></td><td>+0.16</td></tr>
+<tr><td class=l><a href='lora_vn_RCQL__high.html'>Recording Quality</a></td><td>high</td><td>0.70</td><td>0.74</td><td><b>0.83</b></td><td>+0.13</td></tr>
+<tr><td class=l><a href='lora_vn_R_ORAL__high.html'>Oral Resonance</a></td><td>high</td><td>0.50</td><td>0.40</td><td><b>0.63</b></td><td>+0.13</td></tr>
+<tr><td class=l><a href='lora_vn_CLRT__high.html'>Articulation Clarity</a></td><td>high</td><td>0.59</td><td>0.56</td><td><b>0.72</b></td><td>+0.13</td></tr>
+<tr><td class=l><a href='lora_vn_DARC__low.html'>Dynamic Arc</a></td><td>low</td><td>0.84</td><td>0.94</td><td><b>0.97</b></td><td>+0.13</td></tr>
+<tr><td class=l><a href='lora_vn_BKGN__high.html'>Background Noise</a></td><td>high</td><td>0.57</td><td>0.60</td><td><b>0.69</b></td><td>+0.12</td></tr>
+<tr><td class=l><a href='lora_vn_COGL__low.html'>Cognitive Load</a></td><td>low</td><td>0.88</td><td>0.93</td><td><b>1.00</b></td><td>+0.12</td></tr>
+<tr><td class=l><a href='lora_vn_EXPL__low.html'>Content Appropriateness (3-point Scale)</a></td><td>low</td><td>0.90</td><td>0.95</td><td><b>1.00</b></td><td>+0.10</td></tr>
+<tr><td class=l><a href='lora_vn_VOLT__low.html'>Volatility</a></td><td>low</td><td>0.71</td><td>0.74</td><td><b>0.81</b></td><td>+0.10</td></tr>
+<tr><td class=l><a href='lora_vn_DFLU__low.html'>Disfluency</a></td><td>low</td><td>0.91</td><td>0.98</td><td><b>1.00</b></td><td>+0.09</td></tr>
+<tr><td class=l><a href='lora_vn_RESP__low.html'>Respiration</a></td><td>low</td><td>0.92</td><td>0.99</td><td><b>1.00</b></td><td>+0.08</td></tr>
+<tr><td class=l><a href='lora_vn_R_MIXD__high.html'>Mixed Resonance</a></td><td>high</td><td>0.47</td><td>0.49</td><td><b>0.53</b></td><td>+0.06</td></tr>
+<tr><td class=l><a href='lora_vn_ROUG__low.html'>Roughness</a></td><td>low</td><td>0.78</td><td>0.84</td><td><b>0.83</b></td><td>+0.06</td></tr>
+<tr><td class=l><a href='lora_vn_R_MIXD__low.html'>Mixed Resonance</a></td><td>low</td><td>0.53</td><td>0.55</td><td><b>0.57</b></td><td>+0.04</td></tr>
+</table></body></html>
